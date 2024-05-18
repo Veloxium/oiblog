@@ -81,7 +81,7 @@ model Post {
   catSlug   String
   cat       Category  @relation(fields: [catSlug], references: [slug])
   userEmail String
-  user      User      @relation(fields: [userEmail], references: [email])
+  user      User      @relation(fields: [userEmail], references: [email], onDelete: Cascade)
   comments  Comment[]
 }
 
@@ -92,5 +92,5 @@ model Comment {
   userEmail String
   user      User     @relation(fields: [userEmail], references: [email])
   postSlug  String
-  post      Post     @relation(fields: [postSlug], references: [slug])
+  post      Post     @relation(fields: [postSlug], references: [slug], onDelete: Cascade)
 }
