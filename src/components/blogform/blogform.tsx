@@ -104,6 +104,7 @@ function BlogForm() {
       const slug = titleforslug
         .substring(0, 13)
         .replace(/\s/g, "-")
+        .replace(/%/g, "")
         .toLocaleLowerCase();
       formData.append("desc", value);
       formData.append("slug", slug);
