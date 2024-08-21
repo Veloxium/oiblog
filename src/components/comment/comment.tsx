@@ -36,6 +36,8 @@ function Comment({ postSlug }: { postSlug: string }) {
     fetcher
   );
 
+  console.log(postSlug);
+
   const handleSubmit = async () => {
     setDisabled(true);
     if (!desc) {
@@ -168,7 +170,9 @@ function Comment({ postSlug }: { postSlug: string }) {
                 </div>
               </div>
               <div className="flex flex-col w-full">
-                <p className="text-foreground">{item.desc}</p>
+                <p className="text-foreground text-base md:text-lg text-justify">
+                  {item.desc}
+                </p>
               </div>
             </div>
           </div>
