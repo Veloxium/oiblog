@@ -32,8 +32,10 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <Navbar/>
-            <div className="pt-24">{children}</div>
+            <Navbar />
+            <main className="mx-auto w-full max-w-screen-xl px-4 pt-28 sm:px-6 lg:px-8">
+              {children}
+            </main>
             <Toaster />
             <Footer />
           </ThemeProvider>

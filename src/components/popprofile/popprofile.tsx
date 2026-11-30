@@ -24,41 +24,29 @@ import { Input } from "../ui/input";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { useState } from "react";
-import Link from "next/link";
-
-const fetcher = async (url: string) => {
-  const res = await fetch(url);
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message);
-  }
-  return data;
-};
+import { getProfile, updateTagline } from "@/actions/user";
 
 function PopProfile() {
-  const [tagline, setTagline] = useState("");
-  const { data: user } = useSession();
-  const { data, mutate, isLoading } = useSWR(
-    `https://oiblog.vercel.app/api/users/${user?.user.email}`,
-    fetcher
+  const [tagline, setTagline] = useState<string | null>(null);
+  const { data: session } = useSession();
+  const email = session?.user?.email;
+
+  const { data: user, mutate } = useSWR(email ? ["profile", email] : null, () =>
+    getProfile(),
   );
 
   const editTagline = async () => {
-    const res = await fetch(
-      `https://oiblog.vercel.app/api/users/${user?.user.email}`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          tagline,
-        }),
+    try {
+      const res = await updateTagline(tagline ?? user?.tagline ?? "");
+      if (res.success) {
+        toast.success(res.message, { position: "top-right" });
+        mutate();
+      } else {
+        toast.error(res.message, { position: "top-right" });
       }
-    );
-    const { message } = await res.json();
-    mutate();
-    toast.success(message, {
-      position: "top-right",
-    });
-    mutate();
+    } catch {
+      toast.error("Gagal memperbarui tagline", { position: "top-right" });
+    }
   };
 
   return (
@@ -89,9 +77,9 @@ function PopProfile() {
         <div className="flex flex-col pt-2">
           <div className="flex gap-4 items-center">
             <div className="relative w-12 h-12 rounded-full aspect-square">
-              {data?.user?.image && (
+              {user?.image && (
                 <Image
-                  src={data?.user?.image}
+                  src={user?.image}
                   alt="profile"
                   className="object-cover rounded-full aspect-square"
                   sizes="48px"
@@ -100,14 +88,14 @@ function PopProfile() {
               )}
             </div>
             <div className="flex flex-col">
-              <h2>{data?.user?.name}</h2>
-              <h5 className="text-sm text-slate-400">{data?.user?.email}</h5>
+              <h2>{user?.name}</h2>
+              <h5 className="text-sm text-slate-400">{user?.email}</h5>
             </div>
           </div>
 
           <div className="flex flex-col gap-2 mt-6">
             <div className="flex justify-center p-2 rounded-md bg-slate-100 dark:bg-slate-800">
-              <p className="mt-0 text-sm">{data?.user.tagline}</p>
+              <p className="mt-0 text-sm">{user?.tagline || "no tagline"}</p>
             </div>
             <AlertDialog>
               <AlertDialogTrigger
@@ -126,7 +114,7 @@ function PopProfile() {
                       placeholder="Tagline"
                       onChange={(e) => setTagline(e.target.value)}
                       className="mt-2 text-foreground"
-                      defaultValue={data?.user.tagline}
+                      defaultValue={user?.tagline ?? "no tagline"}
                     />
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -141,7 +129,7 @@ function PopProfile() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-            {user?.user.role === "admin" && (
+            {session?.user.role === "admin" && (
               <Button
                 variant={"outline"}
                 className="w-full text-blue-600 dark:text-blue-400"

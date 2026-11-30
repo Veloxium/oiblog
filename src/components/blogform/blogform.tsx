@@ -14,18 +14,11 @@ import { kategori } from "@/components/navbar/navbar";
 import { Button } from "@/components/ui/button";
 import dynamic from "next/dynamic";
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
+// @ts-ignore react-quill's stylesheet has no TypeScript declaration.
 import "react-quill/dist/quill.snow.css";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import {
-  getStorage,
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-} from "firebase/storage";
-import { app } from "@/utils/firebase";
-
-const storage = getStorage(app);
+import { uploadImage } from "@/utils/upload-image";
 
 function BlogForm() {
   const [value, setValue] = React.useState("");
@@ -39,38 +32,29 @@ function BlogForm() {
   });
 
   useEffect(() => {
-    const upload = () => {
-      setIsDone(false);
-      const name = `${Date.now() + file!.name.slice(0, 6).replace(/\s/g, "")}`;
-      const storageRef = ref(storage, name);
-      const uploadTask = uploadBytesResumable(storageRef, file!);
-      uploadTask.on(
-        "state_changed",
-        (snapshot) => {
-          const progress =
-            (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          console.log("Upload is " + progress + "% done");
-          switch (snapshot.state) {
-            case "paused":
-              console.log("Upload is paused");
-              break;
-            case "running":
-              console.log("Upload is running");
-              break;
-          }
-        },
-        (error) => {
-          console.log(error);
-        },
-        () => {
-          getDownloadURL(uploadTask.snapshot.ref).then((downloadURL) => {
-            setImgUrl(downloadURL);
-            setIsDone(true);
-          });
+    if (!file) return;
+
+    let active = true;
+    setIsDone(false);
+    setImgUrl("");
+    uploadImage(file)
+      .then((url) => {
+        if (active) setImgUrl(url);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          toast.error(
+            error instanceof Error ? error.message : "Upload gambar gagal"
+          );
         }
-      );
+      })
+      .finally(() => {
+        if (active) setIsDone(true);
+      });
+
+    return () => {
+      active = false;
     };
-    file && upload();
   }, [file]);
 
   async function handleSubmit(e: FormEvent) {
@@ -94,6 +78,12 @@ function BlogForm() {
 
     if (!image) {
       toast.error("Gambar belum dipilih", {
+        position: "top-right",
+      });
+      return;
+    }
+    if (!imgUrl) {
+      toast.error("Gambar belum berhasil diunggah", {
         position: "top-right",
       });
       return;
@@ -185,6 +175,7 @@ function BlogForm() {
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
               if (e.target.files) {
                 const file = e.target.files[0];
+                if (!file) return;
                 setImage(URL.createObjectURL(file));
                 setFile(file);
               }

@@ -11,174 +11,209 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
+type CommentItem = {
+  id: string;
+  desc: string;
+  createdAt: string;
+  user?: {
+    name?: string | null;
+    image?: string | null;
+    email?: string | null;
+  } | null;
+};
+
 const fetcher = async (url: string) => {
   const res = await fetch(url);
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message);
+    throw new Error(data.message ?? "Gagal memuat komentar");
   }
   return data;
 };
 
-function Comment({ postSlug }: { postSlug: string }) {
-  const { status } = useSession();
-  const user = useSession().data?.user;
-  const [desc, setDesc] = useState("");
-  const [disabled, setDisabled] = useState(false);
-  const { data, mutate, isLoading } = useSWR(
-    `https://oiblog.vercel.app/api/comments?postSlug=${postSlug}`,
-    fetcher
+function Avatar({ src, name }: { src?: string | null; name?: string | null }) {
+  return (
+    <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-300 text-sm font-medium text-slate-700">
+      {src ? (
+        <Image
+          src={src}
+          alt={name ?? "Pengguna"}
+          fill
+          sizes="32px"
+          className="rounded-full object-cover"
+        />
+      ) : (
+        <span>{(name?.[0] ?? "?").toUpperCase()}</span>
+      )}
+    </div>
   );
+}
 
-  console.log(postSlug);
+function Comment({ postSlug }: { postSlug: string }) {
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const [desc, setDesc] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const { data, error, mutate, isLoading } = useSWR<{
+    comments: CommentItem[];
+  }>(`/api/comments?postSlug=${encodeURIComponent(postSlug)}`, fetcher);
+  const comments = data?.comments ?? [];
 
   const handleSubmit = async () => {
-    setDisabled(true);
-    if (!desc) {
-      toast.error("Komentar tidak boleh kosong", {
+    const text = desc.trim();
+    if (!text) {
+      toast.error("Komentar tidak boleh kosong", { position: "top-right" });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ desc: text, postSlug }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(result.message ?? "Gagal menambahkan komentar");
+      }
+      setDesc("");
+      await mutate();
+      toast.success(result.message ?? "Komentar ditambahkan", {
         position: "top-right",
       });
-      return setDisabled(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Terjadi kesalahan", {
+        position: "top-right",
+      });
+    } finally {
+      setSubmitting(false);
     }
-    const res = await fetch(`https://oiblog.vercel.app/api/comments`, {
-      method: "POST",
-      body: JSON.stringify({
-        desc,
-        postSlug,
-      }),
-    });
-    const { message } = await res.json();
-    setDesc("");
-    mutate();
-    toast.success(message, {
-      position: "top-right",
-    });
-    setDisabled(false);
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`https://oiblog.vercel.app/api/comments`, {
-      method: "DELETE",
-      body: JSON.stringify({
-        id,
-      }),
-    });
-    mutate();
-    const { message } = await res.json();
-    toast.info(message, {
-      position: "top-right",
-    });
+    try {
+      const res = await fetch("/api/comments", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(result.message ?? "Gagal menghapus komentar");
+      }
+      await mutate();
+      toast.info(result.message ?? "Komentar dihapus", {
+        position: "top-right",
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Terjadi kesalahan", {
+        position: "top-right",
+      });
+    }
+  };
+
+  const handleCopy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Komentar disalin", { position: "top-right" });
+    } catch {
+      toast.error("Gagal menyalin komentar", { position: "top-right" });
+    }
   };
 
   return (
-    <div className="flex flex-col gap-2 border-t-2 pt-6">
-      <h2 className="text-xl font-bold">Komentar({data?.comments.length})</h2>
+    <section className="flex flex-col gap-2 border-t-2 pt-6">
+      <h2 className="text-xl font-bold">Komentar ({comments.length})</h2>
+
       {status === "authenticated" ? (
         <div className="flex gap-4 py-4">
-          <div className="relative w-8 h-8 rounded-full aspect-square">
-            {user && (
-              <Image
-                src={user.image || ""}
-                alt="userprofile"
-                className="object-cover rounded-full aspect-square"
-                fill
-              />
-            )}
-          </div>
-          <div className="flex flex-col w-full gap-2">
+          <Avatar src={user?.image} name={user?.name} />
+          <div className="flex w-full flex-col gap-2">
             <textarea
               value={desc}
               name="desc"
-              className="w-full bg-slate-100 px-4 py-3 rounded-md dark:text-black"
+              className="w-full rounded-md bg-slate-100 px-4 py-3 dark:text-black"
               rows={4}
+              maxLength={1000}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="Tulis komentar disini..."
-            ></textarea>
+              placeholder="Tulis komentar di sini..."
+            />
             <Button
-              variant={disabled ? "secondary" : "default"}
-              disabled={disabled}
+              variant={submitting ? "secondary" : "default"}
+              disabled={submitting}
               onClick={handleSubmit}
             >
-              {disabled ? "Posting..." : "Tambahkan Komentar"}
+              {submitting ? "Posting..." : "Tambahkan Komentar"}
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex gap-4 py-8 rounded-md justify-center bg-slate-200 dark:bg-slate-800">
-          <p>Login terlebih dahulu😭</p>
+        <div className="flex justify-center gap-4 rounded-md bg-slate-200 py-8 dark:bg-slate-800">
+          <p>
+            {status === "loading" ? "Memuat..." : "Login terlebih dahulu 😭"}
+          </p>
         </div>
       )}
+
       {isLoading ? (
-        <div className="my-4">
-          <div className="flex gap-4 py-4 rounded-md justify-center bg-slate-200 dark:bg-slate-800">
-            <p>Loading...</p>
-          </div>
+        <div className="my-4 flex justify-center rounded-md bg-slate-200 py-4 dark:bg-slate-800">
+          <p>Loading...</p>
+        </div>
+      ) : error ? (
+        <div className="my-4 flex justify-center rounded-md bg-red-100 py-4 text-red-700">
+          <p>{error.message}</p>
         </div>
       ) : (
-        data?.comments.map((item: any) => (
+        comments.map((item) => (
           <div className="mt-1" key={item.id}>
-            <div className="flex flex-col bg-slate-100 dark:bg-slate-800 px-4 py-4 rounded-md items-start">
-              <div className="flex w-full justify-between items-center">
-                <div className="flex gap-4 items-center">
-                  <div className="relative w-8 h-8 rounded-full aspect-square">
-                    <Image
-                      src={
-                        item.user.image ||
-                        "https://images.pexels.com/photos/1516680/pexels-photo-1516680.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"
-                      }
-                      alt="carousel"
-                      className="object-cover rounded-full aspect-square"
-                      fill
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <p className="-mt-1 font-medium text-foreground">
-                      {item.user.name}
+            <div className="flex flex-col items-start rounded-md bg-slate-100 px-4 py-4 dark:bg-slate-800">
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <Avatar src={item.user?.image} name={item.user?.name} />
+                  <div className="flex flex-col">
+                    <p className="font-medium text-foreground">
+                      {item.user?.name ?? "Anonim"}
                     </p>
-                    <span className="-mt-2 text-sm text-gray-500">
+                    <span className="text-sm text-gray-500">
                       {timeAgo(item.createdAt)}
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger>
-                      <MoreHorizontal className="w-6 h-6 " />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger aria-label="Opsi komentar">
+                    <MoreHorizontal className="h-6 w-6" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem onClick={() => handleCopy(item.desc)}>
+                      Copy
+                    </DropdownMenuItem>
+                    {user?.email && user.email === item.user?.email && (
                       <DropdownMenuItem
-                        onClick={() => navigator.clipboard.writeText(item.desc)}
+                        className="text-destructive"
+                        onClick={() => handleDelete(item.id)}
                       >
-                        Copy
+                        Delete
                       </DropdownMenuItem>
-                      {user?.email === item.user.email && (
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() => handleDelete(item.id)}
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
-              <div className="flex flex-col w-full">
-                <p className="text-foreground text-base md:text-lg text-justify">
-                  {item.desc}
-                </p>
-              </div>
+
+              <p className="mt-2 w-full whitespace-pre-wrap break-words text-justify text-base text-foreground md:text-lg">
+                {item.desc}
+              </p>
             </div>
           </div>
         ))
       )}
-    </div>
+    </section>
   );
 }
 

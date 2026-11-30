@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import styles from "./navbar.module.css";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -11,14 +9,15 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import React from "react";
 import { cn } from "@/lib/utils";
-import { ModeToggle } from "../dropdowntheme/dropdowntheme";
-import { Button } from "../ui/button";
-import { usePathname } from "next/navigation";
-import NavigationUser from "../navigationuser/navigationuser";
 import { useSession } from "next-auth/react";
-import { stat } from "fs/promises";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import React from "react";
+import { ModeToggle } from "../dropdowntheme/dropdowntheme";
+import NavigationUser from "../navigationuser/navigationuser";
+import { Button } from "../ui/button";
+import styles from "./navbar.module.css";
 
 export const kategori: { title: string; href: string }[] = [
   {
@@ -61,8 +60,8 @@ function Navbar() {
   const [open, setOpen] = React.useState(false);
   const [topik, setTopik] = React.useState(false);
   return (
-    <div className="fixed w-full justify-center z-50">
-      <nav className="w-full top-0 flex justify-between items-center pt-8 pb-4 mb-4 dark:bg-zinc-950 bg-white z-20">
+    <header className="fixed inset-x-0 top-0 z-50 w-full bg-white dark:bg-zinc-950">
+      <nav className="mx-auto flex w-full max-w-screen-xl items-center justify-between px-4 pb-4 pt-8 sm:px-6 lg:px-8">
         <div className="flex gap-2 items-center">
           {pathname !== "/login" && (
             <Button
@@ -90,7 +89,7 @@ function Navbar() {
             </Button>
           )}
           <Link href={"/"} className={styles.title}>
-            Oi Blog
+            OiBlog
           </Link>
         </div>
         {pathname !== "/login" && (
@@ -159,9 +158,9 @@ function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="fixed flex flex-col w-full min-h-full p-6 -mt-4 bg-white dark:bg-zinc-950 z-40">
-          <div className="pb-10">
-            <NavigationMenu className="flex flex-col w-full gap-4 max-w-none pb-10">
+        <div className="fixed min-h-full w-full bg-white dark:bg-zinc-950 z-40">
+          <div className="mx-auto max-w-screen-xl px-4 pb-10 pt-2 sm:px-6 lg:px-8">
+            <NavigationMenu className="flex w-full max-w-none flex-col gap-4 pb-10">
               <Link href={"/"} className="w-full">
                 <Button
                   variant={"secondary"}
@@ -267,7 +266,7 @@ function Navbar() {
           </div>
         </div>
       )}
-    </div>
+    </header>
   );
 }
 

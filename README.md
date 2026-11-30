@@ -17,6 +17,12 @@ Oi Blog adalah platform blog yang memberikan kebebasan kepada pengguna untuk mem
 - **Minimalis dan Mudah Digunakan**: Antarmuka pengguna yang sederhana dan mudah dinavigasi.
 - **Fitur Komentar**: Interaksi dengan pembaca melalui fitur komentar yang mendukung diskusi.
 
+## Konfigurasi Database dan Storage
+
+- Database menggunakan PostgreSQL di Neon. Atur `DATABASE_URL` ke koneksi langsung untuk migrasi Prisma dan `DATABASE_URL_POOLED` ke koneksi pooled untuk aplikasi.
+- Upload gambar baru menggunakan Cloudinary. Atur `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, dan `CLOUDINARY_API_SECRET` sebagai environment variables server; jangan gunakan prefix `NEXT_PUBLIC_`.
+- URL gambar Firebase yang sudah tersimpan tetap dapat ditampilkan. Memindahkan file lama ke Cloudinary perlu dilakukan sebagai langkah migrasi data terpisah.
+
 Kontak
 Jika Anda memiliki pertanyaan atau masukan, silakan hubungi saya di [Instagram - @mchfrnnda_](https://www.instagram.com/mchfrnnda_/)
 

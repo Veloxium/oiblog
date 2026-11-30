@@ -2,64 +2,116 @@ import Comment from "@/components/comment/comment";
 import DetailTag from "@/components/detailtag/detailtag";
 import ListArticleDetail from "@/components/listarticle/listarticledetail";
 import ProfileTag from "@/components/profiletag/profiletag";
+import prisma from "@/utils/connect";
+import { getPostBySlug } from "@/utils/posts";
+import { Prisma } from "@prisma/client";
 import { Metadata } from "next";
 import Image from "next/image";
+import { notFound } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Detail Blog",
-};
+export const dynamic = "force-dynamic";
 
-const getData = async (slug: string) => {
-  const res = await fetch(`https://oiblog.vercel.app/api/posts/${slug}`, {
-    method: "GET",
-    cache: "no-cache",
-  });
-  if (!res.ok) {
-    throw new Error(res.statusText);
-  }
-  return res.json();
-};
+type Props = { params: { slug: string } };
 
-async function DetailPage({ params }: { params: { slug: string } }) {
+const htmlToText = (html: string): string =>
+  html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const post = await getPostBySlug(params.slug);
+  if (!post) return { title: "Blog tidak ditemukan" };
+
+  const description = htmlToText(post.desc).slice(0, 160);
+  return {
+    title: post.title,
+    description,
+    openGraph: {
+      title: post.title,
+      description,
+      type: "article",
+      images: post.img ? [post.img] : undefined,
+    },
+  };
+}
+
+async function DetailPage({ params }: Props) {
   const slug = params.slug;
-  const { post } = await getData(slug);
+
+  let post;
+  try {
+    post = await prisma.post.update({
+      where: { slug },
+      data: { views: { increment: 1 } },
+      include: {
+        cat: { select: { title: true } },
+        user: { select: { name: true, image: true, tagline: true } },
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      notFound();
+    }
+    throw error;
+  }
+
   return (
     <main>
-      <div className="w-full flex flex-col md:flex-row gap-8">
-        <div className="w-full flex flex-col gap-4">
-          <p className="font-bold text-lg capitalize">{post.cat.title}</p>
-          <div className="relative w-full h-96">
-            {post.img && (
+      <div className="flex w-full flex-col gap-8 md:flex-row">
+        <article className="flex w-full flex-col gap-4">
+          <p className="text-lg font-bold capitalize">
+            {post.cat?.title ?? "Tanpa kategori"}
+          </p>
+
+          {post.img && (
+            <div className="relative h-96 w-full overflow-hidden rounded-md bg-neutral-200 dark:bg-neutral-800">
               <Image
                 src={post.img}
-                alt="carousel"
-                className="object-cover rounded-md"
-                priority
+                alt={post.title}
                 fill
+                sizes="(max-width: 768px) 100vw, 66vw"
+                priority
+                className="rounded-md object-cover"
               />
-            )}
-          </div>
+            </div>
+          )}
+
           <DetailTag post={post} />
+
           <div>
             <h1 className="text-4xl font-bold">{post.title}</h1>
-            <div className="mt-8 mb-10">
-              <ProfileTag tagline={post.user.tagline} name={post.user.name} image={post.user.image} />
+
+            <div className="mb-10 mt-8">
+              <ProfileTag
+                tagline={post.user?.tagline ?? ""}
+                name={post.user?.name ?? "Anonim"}
+                image={post.user?.image ?? ""}
+              />
             </div>
+
             <div
               dangerouslySetInnerHTML={{ __html: post.desc }}
-              className="text-base textdesc md:text-lg text-justify"
+              className="textdesc text-justify text-base md:text-lg"
             />
+
             <div className="my-10">
               <Comment postSlug={slug} />
             </div>
           </div>
-        </div>
-        <div className="w-full md:w-[400px] flex flex-col gap-4">
-          <p className="font-bold text-lg">Blog Lainnya</p>
+        </article>
+
+        <aside className="flex w-full flex-col gap-4 md:w-[400px]">
+          <p className="text-lg font-bold">Blog Lainnya</p>
           <div>
-            <ListArticleDetail />
+            <ListArticleDetail excludeSlug={slug} />
           </div>
-        </div>
+        </aside>
       </div>
     </main>
   );

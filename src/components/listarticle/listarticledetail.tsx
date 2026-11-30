@@ -1,78 +1,61 @@
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import Link from "next/link";
 import Image from "next/image";
+import { getNewestPosts } from "@/utils/posts";
 
-const getData = async () => {
-  const res = await fetch(`https://oiblog.vercel.app/api/posts/newest`, {
-    method: "GET",
-    cache: "no-cache",
+const formatDate = (value: Date) =>
+  value.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Makassar",
   });
-  if (!res.ok) {
-    throw new Error(res.statusText);
-  }
-  return res.json();
-};
 
-async function ListArticleDetail() {
-  const { posts } = await getData();
+async function ListArticleDetail({ excludeSlug }: { excludeSlug?: string }) {
+  const posts = await getNewestPosts({ take: 4, excludeSlug });
+
+  if (posts.length === 0) {
+    return (
+      <p className="mb-20 text-sm text-neutral-500">Belum ada blog lainnya.</p>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-6 mb-20">
-      {posts.map(
-        (item: {
-          id: string;
-          title: string;
-          slug: string;
-          desc: string;
-          img: string | null;
-          views: number;
-          catSlug: string;
-          userEmail: string;
-          createdAt: string;
-          cat: { title: string };
-        }) => (
-          <div key={item.id}>
-            <Link href={`/article/${item.slug}`}>
-              <Card className="group flex flex-col justify-between cursor-pointer hover:bg-slate-100 hover:dark:bg-slate-800">
-                <div>
-                  <div className="relative w-full h-36 overflow-hidden rounded-md">
-                    {item.img && (
-                      <Image
-                        src={item.img}
-                        alt="card blog"
-                        className="object-cover rounded-md group-hover:scale-105 transition-all duration-300 ease-in-out"
-                        fill
-                      />
-                    )}
-                  </div>
-                  <CardHeader>
-                    <CardDescription className="capitalize">
-                      {item.cat.title} | {item.createdAt.slice(0, 10)}
-                    </CardDescription>
-                    <CardTitle className="line-clamp-3 py-2">
-                      {item.title}
-                    </CardTitle>
-                  </CardHeader>
-                </div>
-              </Card>
-            </Link>
-          </div>
-        )
-      )}
+    <div className="mb-20 flex flex-col gap-6">
+      {posts.map((item) => (
+        <Link key={item.id} href={`/article/${item.slug}`} className="block">
+          <Card className="group flex cursor-pointer flex-col justify-between hover:bg-slate-100 dark:hover:bg-slate-800">
+            <div className="relative h-36 w-full overflow-hidden rounded-md bg-neutral-200 dark:bg-neutral-800">
+              {item.img && (
+                <Image
+                  src={item.img}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 400px"
+                  className="rounded-md object-cover transition-all duration-300 ease-in-out group-hover:scale-105"
+                />
+              )}
+            </div>
+            <CardHeader>
+              <CardDescription className="capitalize">
+                {item.cat?.title ?? "Tanpa kategori"} |{" "}
+                {formatDate(item.createdAt)}
+              </CardDescription>
+              <CardTitle className="line-clamp-3 py-2">{item.title}</CardTitle>
+            </CardHeader>
+          </Card>
+        </Link>
+      ))}
 
-      <Link href={"/"} className="w-full">
-        <Button variant={"default"} className="w-full">
-          Lihat Semua
-        </Button>
-      </Link>
+      <Button asChild className="w-full">
+        <Link href="/">Lihat Semua</Link>
+      </Button>
     </div>
   );
 }

@@ -1,15 +1,18 @@
-import React from 'react'
+import React from "react";
 
 function Footer() {
+  const year = new Date().getFullYear();
   return (
-    <main>
-      <div className="py-4 flex flex-col md:flex-row justify-between items-center gap-2">
-        <p className="-mt-0 text-xs text-slate-600">
-          Copyright&copy;2024 OiBlog by Veloxium All rights reserved.
+    <footer>
+      <div className="mx-auto flex w-full max-w-screen-xl flex-col items-center justify-between gap-2 px-4 py-4 sm:px-6 md:flex-row lg:px-8">
+        <p className="text-xs text-slate-600 text-center">
+          Copyright &copy; {year} OiBlog by Veloxium. <br className="md:hidden" /> All rights reserved.
         </p>
         <div className="flex gap-2 px-2">
           <a
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
             href="https://www.instagram.com/mchfrnnda_"
             className="text-xs text-slate-600"
           >
@@ -26,6 +29,8 @@ function Footer() {
           </a>
           <a
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
             href="https://github.com/Veloxium"
             className="text-xs text-slate-600"
           >
@@ -42,8 +47,8 @@ function Footer() {
           </a>
         </div>
       </div>
-    </main>
+    </footer>
   );
 }
 
-export default Footer
+export default Footer;

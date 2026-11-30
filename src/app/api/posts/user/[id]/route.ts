@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/utils/connect";
 import { getAuthSession } from "@/utils/auth";
-import path from "path";
-import fs from 'fs/promises';
 
 export const GET = async (req: NextRequest, { params }: { params: { id: string } }) => {
     const { id } = params;
