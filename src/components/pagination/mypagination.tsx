@@ -19,7 +19,7 @@ type Props = {
 /** Page numbers to show: first, last, current ±1, with "ellipsis" for gaps. */
 const getPageItems = (page: number, totalPages: number) => {
   const pages = new Set<number>([1, totalPages, page - 1, page, page + 1]);
-  const sorted = [...pages]
+  const sorted = Array.from(pages)
     .filter((p) => p >= 1 && p <= totalPages)
     .sort((a, b) => a - b);
 

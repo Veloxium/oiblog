@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import BlogForm from "@/components/blogform/blogform";
 import { getAuthSession } from "@/utils/auth";
 // const ReactQuill = dynamic(import("react-quill"), { ssr: false });
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Buat",
