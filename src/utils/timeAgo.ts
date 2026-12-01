@@ -1,20 +1,23 @@
-export default function timeAgo(timestamp: string) {
-    const currentDate = new Date().getTime();
-    const pastDate = new Date(timestamp).getTime();
+const UNITS = [
+    { seconds: 60 * 60 * 24 * 365, label: "tahun" },
+    { seconds: 60 * 60 * 24 * 30, label: "bulan" },
+    { seconds: 60 * 60 * 24 * 7, label: "minggu" },
+    { seconds: 60 * 60 * 24, label: "hari" },
+    { seconds: 60 * 60, label: "jam" },
+    { seconds: 60, label: "menit" },
+] as const;
 
-    const timeDifference = currentDate - pastDate;
-    const seconds = Math.floor(timeDifference / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
+export default function timeAgo(
+    timestamp: string | number | Date | null | undefined
+): string {
+    if (!timestamp) return "";
 
-    if (days > 0) {
-        return `${days} hari yang lalu`;
-    } else if (hours > 0) {
-        return `${hours} jam yang lalu`;
-    } else if (minutes > 0) {
-        return `${minutes} menit yang lalu`;
-    } else {
-        return `${seconds} detik yang lalu`;
-    }
+    const past = new Date(timestamp).getTime();
+    if (Number.isNaN(past)) return "";
+
+    const diff = Math.floor((Date.now() - past) / 1000);
+    if (diff < 60) return "baru saja";
+
+    const unit = UNITS.find((u) => diff >= u.seconds)!;
+    return `${Math.floor(diff / unit.seconds)} ${unit.label} yang lalu`;
 }
