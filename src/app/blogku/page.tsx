@@ -1,6 +1,5 @@
 import ListBlogmu from "@/components/blogmucard/listblogmu";
 import { Metadata } from "next";
-import { useSession } from "next-auth/react";
 
 export const metadata: Metadata = {
   title: "Blogmu",

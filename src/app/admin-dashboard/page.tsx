@@ -22,7 +22,7 @@ async function AdminDashboardpage() {
   return (
     <main>
       <div className="minh">
-        <h1 className="text-xl font-norma mb-4 text-blue-600 dark:text-blue-400">
+        <h1 className="text-2xl font-bold mb-4">
           Admin Dashboard
         </h1>
         <TableUser />

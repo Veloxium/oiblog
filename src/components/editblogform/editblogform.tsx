@@ -2,6 +2,7 @@
 
 import React, { FormEvent, useEffect } from "react";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -19,17 +20,18 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { uploadImage } from "@/utils/upload-image";
+import { updatePost } from "@/actions/post";
+import type { MyPost } from "@/types/post";
 
-function EditBlogForm({ data }: { data: any }) {
+function EditBlogForm({ data }: { data: MyPost }) {
   const [value, setValue] = React.useState(data.desc);
-  const [image, setImage] = React.useState(data.img);
+  const [image, setImage] = React.useState<string | null>(data.img);
   const [file, setFile] = React.useState<File | null>(null);
   const [imgUrl, setImgUrl] = React.useState("");
   const [isDone, setIsDone] = React.useState(true);
+  const [isSaving, setIsSaving] = React.useState(false);
   const [selectTopik, setSelectTopik] = React.useState(data.catSlug);
-  const { status } = useSession({
-    required: true,
-  });
+  const { status } = useSession({ required: true });
 
   const router = useRouter();
 
@@ -46,7 +48,7 @@ function EditBlogForm({ data }: { data: any }) {
       .catch((error: unknown) => {
         if (active) {
           toast.error(
-            error instanceof Error ? error.message : "Upload gambar gagal"
+            error instanceof Error ? error.message : "Upload gambar gagal",
           );
         }
       })
@@ -59,59 +61,52 @@ function EditBlogForm({ data }: { data: any }) {
     };
   }, [file]);
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    const formData = new FormData(e.target as HTMLFormElement);
-    const title = formData.get("title") as string;
-    const desc = value;
-    if (!title.trim() || !desc.trim()) {
+    const formData = new FormData(e.currentTarget);
+    const title = (formData.get("title") as string) ?? "";
+
+    if (!title.trim() || !value.trim()) {
       toast.error("Judul dan deskripsi tidak boleh kosong", {
         position: "top-right",
       });
       return;
     }
-    if (selectTopik === "") {
-      toast.error("Topik belum dpilih", {
-        position: "top-right",
-      });
+    if (!selectTopik) {
+      toast.error("Topik belum dipilih", { position: "top-right" });
       return;
     }
-
     if (!image) {
-      toast.error("Gambar belum dipilih", {
-        position: "top-right",
-      });
+      toast.error("Gambar belum dipilih", { position: "top-right" });
       return;
     }
     if (file && !imgUrl) {
-      toast.error("Gambar belum berhasil diunggah", {
-        position: "top-right",
-      });
+      toast.error("Gambar belum berhasil diunggah", { position: "top-right" });
       return;
     }
 
+    setIsSaving(true);
     try {
-      const titleforslug = title;
-      const slug = titleforslug
-        .substring(0, 13)
-        .replace(/\s/g, "-")
-        .toLocaleLowerCase();
-      formData.append("desc", value);
-      formData.append("slug", slug);
-      formData.append("img", file ? imgUrl : data.img);
-      const dataObject = Object.fromEntries(formData.entries());
-      const res = await fetch("/api/posts", {
-        method: "POST",
-        body: JSON.stringify(dataObject),
+      const res = await updatePost({
+        id: data.id,
+        title,
+        desc: value,
+        catSlug: selectTopik,
+        img: file ? imgUrl : (data.img as string),
       });
-      const { message } = await res.json();
-      toast.info(message, {
-        position: "top-right",
-      });
-      router.push("/blogku");
-    } catch (error) {
-      console.log(error);
+
+      if (res.success) {
+        toast.success(res.message, { position: "top-right" });
+        router.push("/blogku");
+        router.refresh();
+      } else {
+        toast.error(res.message, { position: "top-right" });
+      }
+    } catch {
+      toast.error("Terjadi kesalahan, coba lagi", { position: "top-right" });
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -120,9 +115,11 @@ function EditBlogForm({ data }: { data: any }) {
       <main className="minh flex items-center justify-center">Loading...</main>
     );
 
+  const busy = !isDone || isSaving;
+
   return (
     <div>
-      <h1 className="text-xl font-norma mb-4">Edit Blog-mu</h1>
+      <h1 className="text-xl font-normal mb-4">Edit Blog-mu</h1>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 my-4">
         <p className="-mb-2 font-bold">Judul</p>
         <div className="flex flex-col md:flex-row gap-4">
@@ -132,11 +129,7 @@ function EditBlogForm({ data }: { data: any }) {
             placeholder="Judul Blog"
             defaultValue={data.title}
           />
-          <Select
-            name="catSlug"
-            value={selectTopik}
-            onValueChange={(value) => setSelectTopik(value)}
-          >
+          <Select value={selectTopik} onValueChange={setSelectTopik}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Pilih Topik" />
             </SelectTrigger>
@@ -152,6 +145,7 @@ function EditBlogForm({ data }: { data: any }) {
             </SelectContent>
           </Select>
         </div>
+
         <p className="-mb-2 font-bold">Isi Blog</p>
         <ReactQuill
           theme="snow"
@@ -159,6 +153,7 @@ function EditBlogForm({ data }: { data: any }) {
           onChange={setValue}
           placeholder="Tulis Blog Mu disini..."
         />
+
         <p className="-mb-2 font-bold">Gambar Latar</p>
         <div className="flex flex-col gap-2">
           {image && (
@@ -168,25 +163,40 @@ function EditBlogForm({ data }: { data: any }) {
                 alt="Gambar Latar"
                 className="object-cover"
                 fill
+                sizes="100vw"
               />
             </div>
           )}
           <Input
             type="file"
-            placeholder="Gambar Latar"
+            accept="image/*"
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              if (e.target.files) {
-                const file = e.target.files[0];
-                if (!file) return;
-                setImage(URL.createObjectURL(file));
-                setFile(file);
-              }
+              const selected = e.target.files?.[0];
+              if (!selected) return;
+              setImage(URL.createObjectURL(selected));
+              setFile(selected);
             }}
           />
         </div>
-        <Button type="submit" disabled={!isDone}>
-          {isDone ? "Post Blog" : "Tunggu..."}
-        </Button>
+
+        <div className="flex gap-2">
+          <Button type="submit" disabled={busy}>
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSaving
+              ? "Menyimpan..."
+              : !isDone
+                ? "Mengunggah gambar..."
+                : "Simpan Perubahan"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => router.push("/blogku")}
+          >
+            Batal
+          </Button>
+        </div>
       </form>
     </div>
   );

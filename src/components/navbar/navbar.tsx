@@ -55,7 +55,7 @@ export const kategori: { title: string; href: string }[] = [
 ];
 
 function Navbar() {
-  const { status } = useSession();
+  const { status, data } = useSession();
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const [topik, setTopik] = React.useState(false);
@@ -148,6 +148,21 @@ function Navbar() {
                     </NavigationMenuLink>
                   </Link>
                 </NavigationMenuItem>
+                {
+                  data?.user?.role === "admin" && (
+                    <NavigationMenuItem>
+                      <Link href="/admin-dashboard" legacyBehavior passHref>
+                        <NavigationMenuLink
+                          className={navigationMenuTriggerStyle() }
+                        >
+                          <span className="text-blue-500 font-semibold">
+                            Admin Dashboard
+                          </span>
+                        </NavigationMenuLink>
+                      </Link>
+                    </NavigationMenuItem>
+                  )
+                }
               </NavigationMenuList>
             </NavigationMenu>
           </div>

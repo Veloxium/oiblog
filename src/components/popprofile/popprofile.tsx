@@ -129,17 +129,6 @@ function PopProfile() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-            {session?.user.role === "admin" && (
-              <Button
-                variant={"outline"}
-                className="w-full text-blue-600 dark:text-blue-400"
-                onClick={() => {
-                  window.location.href = "/admin-dashboard";
-                }}
-              >
-                Admin
-              </Button>
-            )}
             <AlertDialog>
               <AlertDialogTrigger
                 className={cn(buttonVariants({ variant: "default" }))}

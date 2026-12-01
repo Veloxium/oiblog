@@ -19,7 +19,7 @@ async function BuatPage() {
 
   return (
     <main>
-      <div className="minh">
+      <div className="minh mb-20">
         <BlogForm />
       </div>
     </main>

@@ -43,7 +43,7 @@ enum Role {
 model User {
   id            String    @id @default(cuid())
   name          String?
-  email         String?    @unique
+  email         String?   @unique
   tagline       String?   @default("Hi there!")
   emailVerified DateTime?
   image         String?
@@ -90,7 +90,7 @@ model Comment {
   createdAt DateTime @default(now())
   desc      String
   userEmail String
-  user      User     @relation(fields: [userEmail], references: [email])
+  user      User     @relation(fields: [userEmail], references: [email], onDelete: Cascade)
   postSlug  String
   post      Post     @relation(fields: [postSlug], references: [slug], onDelete: Cascade)
 }

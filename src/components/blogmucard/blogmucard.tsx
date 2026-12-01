@@ -23,8 +23,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import type { KeyedMutator } from "swr";
+import type { MyPost } from "@/types/post";
 
-function BlogmuCard({ item, mutate }: { item: any; mutate: any }) {
+type Props = {
+  item: MyPost;
+  mutate: KeyedMutator<MyPost[]>;
+};
+
+function BlogmuCard({ item, mutate }: Props) {
   const handleDelete = async () => {
     const res = await fetch(`/api/posts/user?id=${item.id}`, {
       method: "DELETE",
@@ -55,7 +62,7 @@ function BlogmuCard({ item, mutate }: { item: any; mutate: any }) {
         <div className="flex flex-col justify-between">
           <CardHeader>
             <CardDescription className="capitalize">
-              {item.cat.title} | {dateFormat(item.createdAt.slice(0, 10))}
+              {item.catSlug} | {dateFormat(item.createdAt.slice(0, 10))}
             </CardDescription>
             <CardTitle className="leading-normal">{item.title}</CardTitle>
           </CardHeader>
@@ -69,18 +76,19 @@ function BlogmuCard({ item, mutate }: { item: any; mutate: any }) {
       </div>
       <div>
         <CardFooter className="min-w-[200px] flex-col items-center justify-center h-full gap-4">
-          <Link href={`/blogku/${item.id}`} className="w-full" >
-            <Button variant={"outline"} className="w-full bg-slate-50 dark:bg-slate-800">
+          <Link href={`/blogku/${item.id}`} className="w-full">
+            <Button
+              variant={"outline"}
+              className="w-full bg-slate-50 dark:bg-slate-800"
+            >
               Edit
             </Button>
           </Link>
           <AlertDialog>
-            <AlertDialogTrigger
-              className={
-                cn(buttonVariants({ variant: "destructive" })) + " w-full"
-              }
-            >
-              Hapus
+            <AlertDialogTrigger asChild>
+              <Button variant={"default"} className="w-full">
+                Hapus
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent className="w-[90%] rounded-md">
               <AlertDialogHeader>

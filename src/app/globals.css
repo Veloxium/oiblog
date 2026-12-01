@@ -76,9 +76,6 @@
   }
 }
 
-main{
-  @apply max-w-6xl mx-auto px-4;
-}
 nav {
   @apply max-w-6xl mx-auto px-4;
 }

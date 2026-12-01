@@ -1,30 +1,33 @@
 import EditBlogForm from "@/components/editblogform/editblogform";
 import { Metadata } from "next";
-import React from "react";
+import { notFound, redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/utils/auth";
+import { prisma } from "@/lib/prisma";
+import type { MyPost } from "@/types/post";
 
 export const metadata: Metadata = {
   title: "Edit Blog",
 };
 
-
-const getData = async (id: string) => {
-  const res = await fetch(`https://oiblog.vercel.app/api/posts/user/${id}`, {
-    method: "GET",
-    cache: "no-cache",
-  });
-  if (!res.ok) {
-    throw new Error(res.statusText);
-  }
-  return res.json();
-};
+export const dynamic = "force-dynamic";
 
 async function EditPage({ params }: { params: { id: string } }) {
-  const id = params.id;
-  const { post } = await getData(id);
+  const session = await getServerSession(authOptions);
+  const email = session?.user?.email;
+  if (!email) redirect("/");
+
+  const post = await prisma.post.findFirst({
+    where: { id: params.id, userEmail: email },
+  });
+  if (!post) notFound();
+
+  const data: MyPost = { ...post, createdAt: post.createdAt.toISOString() };
+
   return (
     <main>
-      <div className="minh">
-        <EditBlogForm data={post} />
+      <div className="minh mb-20">
+        <EditBlogForm data={data} />
       </div>
     </main>
   );

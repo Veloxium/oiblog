@@ -5,6 +5,7 @@ import Navbar from "@/components/navbar/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
 import Footer from "@/components/footer/footer";
 import AuthProvider from "@/providers/AuthProvider";
+import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "sonner";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -32,10 +33,17 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
+            <NextTopLoader
+              color="hsl(var(--primary))"
+              height={3}
+              showSpinner={false}
+              shadow="0 0 8px hsl(var(--primary) / 0.5)"
+              zIndex={9999}
+            />
             <Navbar />
-            <main className="mx-auto w-full max-w-screen-xl px-4 pt-28 sm:px-6 lg:px-8">
+            <div className="mx-auto w-full max-w-6xl px-4 pt-28">
               {children}
-            </main>
+            </div>
             <Toaster />
             <Footer />
           </ThemeProvider>
